@@ -1,0 +1,16 @@
+{
+  "name": "party-ledger",
+  "version": "1.0.0",
+  "description": "Party Ledger: a live, shared D&D 5e character, combat and story tracker for your whole table",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "express": "^4.19.2",
+    "socket.io": "^4.7.5"
+  }
+}

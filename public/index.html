@@ -1,0 +1,1053 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Party Ledger · D&amp;D Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#14110e; --bg2:#1b1713; --card:#221d18; --card2:#2a241e; --line:#3b3229; --line2:#4d4135;
+  --ink:#ece2d0; --dim:#a8998a; --faint:#76695c;
+  --gold:#d8aa4e; --gold2:#f0c96d; --red:#c2493c; --green:#5aa469; --blue:#5b8fc9; --purple:#9a74c9;
+  --r:10px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.4 Inter,system-ui,sans-serif}
+body{background:radial-gradient(1200px 600px at 20% -10%,#2a2016 0%,transparent 60%),var(--bg);min-height:100vh}
+h1,h2,h3,.cz{font-family:Cinzel,Georgia,serif;letter-spacing:.02em;margin:0}
+h2{font-size:15px;color:var(--gold);display:flex;align-items:center;gap:8px;margin-bottom:10px}
+h2 .sp{flex:1}
+button{font:inherit;color:inherit;cursor:pointer;border:1px solid var(--line2);background:var(--card2);border-radius:8px;padding:6px 11px;transition:.12s}
+button:hover{border-color:var(--gold);color:var(--gold2)}
+button.pri{background:var(--gold);color:#1b1408;border-color:var(--gold);font-weight:600}
+button.pri:hover{background:var(--gold2);color:#1b1408}
+button.ghost{background:transparent;border-color:transparent;color:var(--dim);padding:4px 7px}
+button.ghost:hover{color:var(--gold2);border-color:var(--line2)}
+button.sm{padding:3px 8px;font-size:12px}
+button.danger:hover{border-color:var(--red);color:#ff8a7c}
+button.on{background:var(--gold);color:#1b1408;border-color:var(--gold)}
+input,select,textarea{font:inherit;color:var(--ink);background:var(--bg2);border:1px solid var(--line);border-radius:7px;padding:6px 8px;width:100%;min-width:0}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--gold)}
+input:disabled,select:disabled,textarea:disabled{opacity:.75;cursor:not-allowed;background:transparent}
+input[type=number]{-moz-appearance:textfield}
+input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+input[type=checkbox]{width:16px;height:16px;accent-color:var(--gold);cursor:pointer;padding:0;flex:none}
+textarea{resize:vertical;min-height:70px;field-sizing:content;max-height:600px;line-height:1.5}
+label.f{display:flex;flex-direction:column;gap:3px;font-size:11px;color:var(--dim);text-transform:uppercase;letter-spacing:.05em;min-width:0}
+label.f>input,label.f>select{text-transform:none;letter-spacing:0;font-size:14px}
+.row{display:flex;gap:8px;align-items:center}
+.wrap{flex-wrap:wrap}
+.grow{flex:1;min-width:0}
+.dim{color:var(--dim)} .faint{color:var(--faint)} .gold{color:var(--gold)}
+.small{font-size:12px}
+.card{background:linear-gradient(180deg,var(--card),#1f1a15);border:1px solid var(--line);border-radius:var(--r);padding:14px;min-width:0}
+.hidden{display:none!important}
+
+/* ---------- layout ---------- */
+#app{display:grid;grid-template-columns:1fr 330px;grid-template-rows:auto 1fr;height:100vh}
+header{grid-column:1/-1;display:flex;align-items:center;gap:12px;padding:10px 16px;border-bottom:1px solid var(--line);background:rgba(20,17,14,.85);backdrop-filter:blur(6px);flex-wrap:wrap}
+header .logo{font-family:Cinzel;color:var(--gold);font-size:18px;white-space:nowrap}
+header .camp{font-family:Cinzel;font-size:16px}
+.chip{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:99px;background:var(--card2);border:1px solid var(--line);font-size:12px;white-space:nowrap}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--green);display:inline-block}
+.dot.off{background:var(--red)}
+.dmb{background:#3d1f4d;border-color:#6d3f88;color:#e3c6ff}
+main{overflow:auto;padding:14px 16px 80px}
+nav.tabs{display:flex;gap:4px;margin-bottom:14px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:8px}
+nav.tabs button{background:transparent;border-color:transparent;color:var(--dim);font-family:Cinzel;font-weight:600;font-size:14px}
+nav.tabs button.act{color:var(--gold2);border-color:var(--line2);background:var(--card)}
+nav.sub button{font-family:Inter;font-size:13px}
+aside{border-left:1px solid var(--line);display:flex;flex-direction:column;min-height:0;background:rgba(27,23,19,.7)}
+#fab{display:none}
+@media (max-width:900px){
+  #app{grid-template-columns:1fr;height:auto;min-height:100vh}
+  main{overflow:visible}
+  aside{position:fixed;inset:0 0 0 auto;width:min(380px,100%);z-index:40;transform:translateX(100%);transition:.2s;background:var(--bg)}
+  aside.open{transform:none;box-shadow:-10px 0 40px #000a}
+  #fab{display:flex;position:fixed;right:16px;bottom:16px;z-index:41;width:56px;height:56px;border-radius:50%;align-items:center;justify-content:center;font-size:24px;background:var(--gold);color:#1b1408;border:none;box-shadow:0 6px 20px #000a}
+}
+
+/* ---------- dice / log ---------- */
+.dice{padding:12px;border-bottom:1px solid var(--line)}
+.dice .dbtns{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin:8px 0}
+.dice .dbtns button{padding:7px 0;font-weight:600;font-size:12px}
+#log{flex:1;overflow:auto;padding:10px 12px;display:flex;flex-direction:column;gap:7px}
+.le{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:7px 10px;font-size:13px}
+.le .who{color:var(--gold);font-weight:600}
+.le .tot{float:right;font-family:Cinzel;font-size:20px;font-weight:700;line-height:1;margin-left:8px}
+.le .det{color:var(--faint);font-size:11px;margin-top:2px;word-break:break-word}
+.le.nat20{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold) inset}
+.le.nat20 .tot{color:var(--gold2)}
+.le.nat1{border-color:var(--red)} .le.nat1 .tot{color:#ff7a6c}
+.le.sec{border-style:dashed;border-color:#6d3f88}
+.le.chat{background:transparent}
+.chatbox{padding:10px 12px;border-top:1px solid var(--line);display:flex;gap:6px}
+
+/* ---------- party ---------- */
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:12px}
+.pc{cursor:pointer;position:relative;overflow:hidden}
+.pc:hover{border-color:var(--line2)}
+.pc .stripe{position:absolute;left:0;top:0;bottom:0;width:4px}
+.pc .nm{font-family:Cinzel;font-size:17px;font-weight:700}
+.stats{display:flex;gap:6px;margin:8px 0}
+.stat{flex:1;text-align:center;background:var(--bg2);border:1px solid var(--line);border-radius:8px;padding:5px 2px}
+.stat b{display:block;font-size:17px;font-family:Cinzel}
+.stat span{font-size:10px;color:var(--dim);text-transform:uppercase;letter-spacing:.05em}
+.hpbar{height:10px;background:#0e0c0a;border-radius:99px;overflow:hidden;border:1px solid var(--line);position:relative}
+.hpbar i{display:block;height:100%;background:linear-gradient(90deg,#3f8a4f,var(--green));transition:width .3s}
+.hpbar i.mid{background:linear-gradient(90deg,#a07a26,var(--gold))}
+.hpbar i.low{background:linear-gradient(90deg,#8a2a22,var(--red))}
+.hpbar em{position:absolute;right:0;top:0;height:100%;background:var(--blue);opacity:.8}
+.tags{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+.tag{font-size:11px;padding:1px 7px;border-radius:99px;background:#3a2b20;border:1px solid #5a4330;color:#f0c79a}
+.tag.c{background:#2d2140;border-color:#4b3870;color:#d8c4ff}
+.tag.g{background:#1f3324;border-color:#335a3c;color:#a9e3b5}
+.tag.r{background:#3d1d1a;border-color:#6a2f29;color:#ffb3a8}
+
+/* ---------- sheet ---------- */
+.charbar{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.charbar button{display:flex;align-items:center;gap:6px}
+.charbar .sw{width:10px;height:10px;border-radius:50%}
+.sheet{display:flex;flex-direction:column;gap:12px}
+.head .nmin{font-family:Cinzel;font-size:24px;font-weight:700;background:transparent;border-color:transparent;padding:2px 4px}
+.head .nmin:hover:not(:disabled){border-color:var(--line)}
+.hgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px;margin-top:8px}
+.cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:start}
+.col{display:flex;flex-direction:column;gap:12px;min-width:0}
+@media (max-width:1300px){.cols{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:700px){.cols{grid-template-columns:1fr}}
+.abil{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.ab{background:var(--bg2);border:1px solid var(--line);border-radius:9px;padding:6px;text-align:center}
+.ab .l{font-size:11px;color:var(--dim);letter-spacing:.08em;font-weight:600}
+.ab .m{font-family:Cinzel;font-size:24px;font-weight:700;cursor:pointer;display:block;line-height:1.2}
+.ab .m:hover{color:var(--gold2)}
+.ab input{text-align:center;width:58px;padding:2px;margin:0 auto;display:block}
+.ab .sv{display:flex;align-items:center;justify-content:center;gap:4px;font-size:11px;color:var(--dim);margin-top:5px}
+.ab .sv a{cursor:pointer;color:var(--ink)} .ab .sv a:hover{color:var(--gold2)}
+.sk{display:flex;align-items:center;gap:7px;padding:3px 4px;border-radius:6px}
+.sk:hover{background:var(--card2)}
+.pb{width:18px;height:18px;border-radius:50%;border:1.5px solid var(--line2);background:transparent;padding:0;flex:none;font-size:10px;line-height:1;display:flex;align-items:center;justify-content:center}
+.pb.p1{background:var(--gold);border-color:var(--gold);color:#1b1408}
+.pb.p2{background:var(--gold);border-color:var(--gold2);box-shadow:0 0 0 2px #1b1408 inset;color:#1b1408}
+.sk .bn{width:34px;text-align:right;font-weight:600;cursor:pointer}
+.sk .bn:hover,.sk .nm2:hover{color:var(--gold2)}
+.sk .nm2{flex:1;cursor:pointer}
+.sk .ab2{color:var(--faint);font-size:11px}
+.big3{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.bx{background:var(--bg2);border:1px solid var(--line);border-radius:9px;padding:6px;text-align:center}
+.bx .l{font-size:10px;color:var(--dim);text-transform:uppercase;letter-spacing:.06em}
+.bx input{text-align:center;font-family:Cinzel;font-size:20px;font-weight:700;background:transparent;border-color:transparent;padding:0}
+.bx .v{font-family:Cinzel;font-size:20px;font-weight:700;cursor:pointer}
+.bx .v:hover{color:var(--gold2)}
+.hpbox{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:10px}
+.hpbox .bx input{font-size:24px}
+.dmg{display:flex;gap:6px;margin-top:8px}
+.dmg input{width:80px;text-align:center}
+.pips{display:inline-flex;gap:4px;vertical-align:middle}
+.pip{width:15px;height:15px;border-radius:50%;border:1.5px solid var(--line2);cursor:pointer;background:transparent;padding:0}
+.pip.on{background:var(--gold);border-color:var(--gold)}
+.pip.f.on{background:var(--red);border-color:var(--red)}
+.pip.s.on{background:var(--green);border-color:var(--green)}
+.conds{display:flex;flex-wrap:wrap;gap:4px}
+.cnd{display:inline-flex;align-items:center;gap:4px;font-size:12px;padding:2px 8px;border:1px solid var(--line);border-radius:99px;cursor:pointer;user-select:none}
+.cnd input{display:none}
+.cnd:has(input:checked){background:#2d2140;border-color:#6b4fa0;color:#e2d0ff}
+table.lt{width:100%;border-collapse:collapse}
+table.lt td,table.lt th{padding:3px 3px;vertical-align:middle}
+table.lt th{font-size:10px;color:var(--dim);text-transform:uppercase;letter-spacing:.05em;text-align:left;font-weight:600}
+table.lt input,table.lt select{padding:4px 6px}
+.slot{display:flex;align-items:center;gap:8px;padding:3px 0}
+.slot .lv{width:34px;color:var(--dim);font-size:12px}
+.slot input{width:48px;padding:3px;text-align:center}
+.splv{font-size:11px;color:var(--gold);text-transform:uppercase;letter-spacing:.08em;margin:10px 0 4px;border-bottom:1px solid var(--line);padding-bottom:3px}
+.notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}
+
+/* ---------- combat ---------- */
+.cbt{display:flex;flex-direction:column;gap:6px}
+.cr{display:grid;grid-template-columns:62px minmax(120px,1.4fr) 210px 64px minmax(120px,1.2fr) auto;gap:8px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:9px;padding:8px 10px}
+.cr.turn{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold) inset,0 0 18px #d8aa4e33}
+.cr.down{opacity:.55}
+.cr.sec{border-style:dashed;border-color:#6d3f88}
+.cr .init{text-align:center;font-family:Cinzel;font-size:18px;font-weight:700}
+.cr .cn{font-weight:600;display:flex;align-items:center;gap:6px}
+.cr .hpi{display:flex;gap:4px;align-items:center}
+.cr .hpi input{width:52px;text-align:center;padding:4px}
+@media (max-width:1100px){.cr{grid-template-columns:56px 1fr 1fr;}.cr .cact{grid-column:1/-1}}
+
+/* ---------- story ---------- */
+.sgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:12px}
+.ent{display:flex;flex-direction:column;gap:8px}
+.ent.sec{border-style:dashed;border-color:#6d3f88;background:linear-gradient(180deg,#231b2a,#1d1820)}
+.ent .tt{font-family:Cinzel;font-weight:700;font-size:16px;background:transparent;border-color:transparent;padding:2px 4px}
+.ent .tt:hover{border-color:var(--line)}
+.ent .fr{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:6px}
+.st-Active,.st-Friendly,.st-Alive,.st-Visited{border-left:3px solid var(--green)}
+.st-Completed,.st-Cleared{border-left:3px solid var(--blue)}
+.st-Failed,.st-Hostile,.st-Dead{border-left:3px solid var(--red)}
+.st-On-hold,.st-Missing{border-left:3px solid var(--gold)}
+.empty{padding:40px;text-align:center;color:var(--dim);border:1px dashed var(--line2);border-radius:var(--r)}
+.coins{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.coins label{text-align:center}
+.coins input{text-align:center}
+
+/* ---------- join / toast ---------- */
+#join{position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;padding:20px;background:radial-gradient(900px 500px at 50% 0%,#33261a,transparent 70%),var(--bg)}
+#join .box{width:min(440px,100%);display:flex;flex-direction:column;gap:12px}
+#join h1{font-size:34px;color:var(--gold);text-align:center}
+#join .sub{text-align:center;color:var(--dim);margin-top:-6px}
+#join .seg{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+#toasts{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:200;display:flex;flex-direction:column;gap:6px;align-items:center;pointer-events:none}
+.toast{background:#2b241d;border:1px solid var(--gold);color:var(--ink);padding:9px 16px;border-radius:10px;box-shadow:0 8px 30px #000b;animation:tin .2s;max-width:90vw}
+.toast b{font-family:Cinzel;color:var(--gold2);font-size:18px;margin-left:6px}
+@keyframes tin{from{opacity:0;transform:translateY(8px)}}
+.conn{position:fixed;top:0;left:0;right:0;background:var(--red);color:#fff;text-align:center;font-size:12px;padding:3px;z-index:300}
+</style>
+</head>
+<body>
+<div id="join">
+  <div class="box card" style="padding:24px">
+    <h1>Party Ledger</h1>
+    <div class="sub">A live D&amp;D tracker for your whole table</div>
+    <label class="f">Your name<input id="jName" placeholder="e.g. Sam" maxlength="40"></label>
+    <div class="seg"><button id="segJoin" class="on">Join a campaign</button><button id="segNew">Start a new one</button></div>
+    <div id="joinFields" style="display:flex;flex-direction:column;gap:12px">
+      <label class="f">Campaign code<input id="jCode" placeholder="6 letters, from your DM" maxlength="12" style="text-transform:uppercase"></label>
+      <label class="f">DM password <span class="faint" style="text-transform:none;letter-spacing:0">(only if you're the DM, otherwise leave blank)</span><input id="jPw" type="password"></label>
+    </div>
+    <div id="newFields" class="hidden" style="display:flex;flex-direction:column;gap:12px">
+      <label class="f">Campaign name<input id="nName" placeholder="e.g. Curse of the Sunken Crown" maxlength="80"></label>
+      <label class="f">DM password <span class="faint" style="text-transform:none;letter-spacing:0">(you'll use this to see DM-only notes)</span><input id="nPw" type="password"></label>
+    </div>
+    <div id="jErr" style="color:#ff8a7c;min-height:18px"></div>
+    <button class="pri" id="jGo" style="padding:10px">Join</button>
+  </div>
+</div>
+
+<div id="app" class="hidden">
+  <header id="hdr"></header>
+  <main id="main"></main>
+  <aside id="side">
+    <div class="dice">
+      <div class="row"><h2 style="margin:0" class="grow">Dice</h2>
+        <button class="sm" data-a="adv" data-v="adv" id="bAdv">Adv</button>
+        <button class="sm" data-a="adv" data-v="dis" id="bDis">Dis</button>
+        <button class="sm" data-a="hid" id="bHid" title="Only the DM sees this roll">🔒 To DM</button>
+        <button class="ghost sm" data-a="closeSide" id="bClose" style="display:none">✕</button>
+      </div>
+      <div class="dbtns">
+        <button data-a="qd" data-v="4">d4</button><button data-a="qd" data-v="6">d6</button><button data-a="qd" data-v="8">d8</button>
+        <button data-a="qd" data-v="10">d10</button><button data-a="qd" data-v="12">d12</button><button data-a="qd" data-v="20">d20</button><button data-a="qd" data-v="100">d%</button>
+      </div>
+      <form class="row" id="exprForm"><input id="expr" placeholder="e.g. 2d6+3, 4d6kh3, 1d20+5" autocomplete="off"><button class="pri">Roll</button></form>
+    </div>
+    <div id="log"></div>
+    <form class="chatbox" id="chatForm"><input id="chatIn" placeholder="Say something to the table…" autocomplete="off" maxlength="1000"><button>Send</button></form>
+  </aside>
+  <button id="fab" data-a="openSide">🎲</button>
+</div>
+<input type="file" id="fileIn" accept=".json,application/json" class="hidden">
+<div id="toasts"></div>
+<div id="conn" class="conn hidden">Reconnecting to the server…</div>
+
+<script src="/socket.io/socket.io.js"></script>
+<script>
+// ============================================================
+// Data & rules
+// ============================================================
+const ABIL = ['str','dex','con','int','wis','cha'];
+const ABN = {str:'Strength',dex:'Dexterity',con:'Constitution',int:'Intelligence',wis:'Wisdom',cha:'Charisma'};
+const SKILLS = [
+  ['acrobatics','Acrobatics','dex'],['animal','Animal Handling','wis'],['arcana','Arcana','int'],['athletics','Athletics','str'],
+  ['deception','Deception','cha'],['history','History','int'],['insight','Insight','wis'],['intimidation','Intimidation','cha'],
+  ['investigation','Investigation','int'],['medicine','Medicine','wis'],['nature','Nature','int'],['perception','Perception','wis'],
+  ['performance','Performance','cha'],['persuasion','Persuasion','cha'],['religion','Religion','int'],['sleight','Sleight of Hand','dex'],
+  ['stealth','Stealth','dex'],['survival','Survival','wis']];
+const CONDS = ['blinded','charmed','deafened','frightened','grappled','incapacitated','invisible','paralyzed','petrified','poisoned','prone','restrained','stunned','unconscious'];
+const COLORS = ['#d8aa4e','#c2493c','#5aa469','#5b8fc9','#9a74c9','#d97a3a','#4fb3b0','#c95b9a','#8f9a3c'];
+const ORD = ['Cantrips','1st','2nd','3rd','4th','5th','6th','7th','8th','9th'];
+
+const STORY = {
+  journal:{label:'Journal',add:'session entry',icon:'📜',newest:true,ph:'What happened this session?',
+    fields:[['session','Session #','num'],['gameDate','In-game date'],['author','Written by']],
+    tpl:()=>({title:'Session '+(nextSession())+' recap',session:nextSession(),gameDate:S.meta.date||'',author:me.name,text:''})},
+  quests:{label:'Quests',add:'quest',icon:'🗺️',ph:'Objectives, leads, what\'s left to do…',filter:'status',
+    fields:[['status','Status','sel',['Active','On hold','Completed','Failed']],['giver','Quest giver'],['reward','Reward']],
+    tpl:()=>({title:'New quest',status:'Active',giver:'',reward:'',text:''})},
+  npcs:{label:'NPCs',add:'NPC',icon:'🧙',ph:'Who are they? What do they want? What do they know?',filter:'attitude',
+    fields:[['role','Role / title'],['location','Where to find them'],['attitude','Attitude','sel',['Friendly','Neutral','Hostile','Unknown']],['alive','Status','sel',['Alive','Dead','Missing','Unknown']]],
+    tpl:()=>({title:'New NPC',role:'',location:'',attitude:'Neutral',alive:'Alive',text:''})},
+  locations:{label:'Places',add:'place',icon:'🏰',ph:'What\'s here? Who lives here? What did you find?',
+    fields:[['region','Region'],['visited','Visited?','sel',['Not yet','Visited','Cleared']]],
+    tpl:()=>({title:'New place',region:'',visited:'Not yet',text:''})},
+  loot:{label:'Party Loot',add:'item',icon:'💰',ph:'Description, properties, who wants it…',
+    fields:[['qty','Qty','num'],['value','Value'],['holder','Carried by']],
+    tpl:()=>({title:'New item',qty:1,value:'',holder:'',text:''})},
+  timeline:{label:'Timeline',add:'event',icon:'⏳',ph:'What happened?',newest:true,
+    fields:[['when','When (in-game)']],
+    tpl:()=>({title:'Event',when:S.meta.date||'',text:''})},
+};
+
+const mod = s => Math.floor(((+s||10)-10)/2);
+const fmt = n => (n>=0?'+':'')+n;
+const pbOf = c => 2+Math.floor((Math.max(1,+c.level||1)-1)/4);
+const saveB = (c,a) => mod(c.ab?.[a]) + (c.saves?.[a]?pbOf(c):0) + (+c.saveMisc||0);
+function skillB(c,k){
+  const sk = SKILLS.find(s=>s[0]===k); const p = +(c.skills?.[k]||0);
+  let b = mod(c.ab?.[sk[2]]);
+  if(p) b += Math.floor(p*pbOf(c)); else if(c.jack) b += Math.floor(pbOf(c)/2);
+  return b;
+}
+const initB = c => mod(c.ab?.dex) + (+c.initMisc||0);
+const passive = (c,k) => 10+skillB(c,k);
+const spellMod = c => c.spell?.ab ? mod(c.ab?.[c.spell.ab]) : 0;
+const spellDC = c => 8+pbOf(c)+spellMod(c)+(+c.spell?.bonus||0);
+const spellAtk = c => pbOf(c)+spellMod(c)+(+c.spell?.bonus||0);
+
+function newChar(owner){
+  return {o:Date.now(),owner,open:false,name:'New Hero',race:'',cls:'',subclass:'',level:1,background:'',alignment:'',xp:0,insp:false,
+    color:COLORS[Math.floor(Math.random()*COLORS.length)],
+    ab:{str:10,dex:10,con:10,int:10,wis:10,cha:10},saves:{},skills:{},jack:false,saveMisc:0,
+    ac:10,initMisc:0,speed:30,hp:{cur:10,max:10,temp:0},hd:{die:'d8',total:1,used:0},death:{s:0,f:0},
+    cond:{},exh:0,conc:'',attacks:{},spell:{ab:'',bonus:0,slots:{},pact:{max:0,used:0,lvl:1}},spells:{},res:{},inv:{},
+    coins:{cp:0,sp:0,ep:0,gp:0,pp:0},feats:'',profs:'',persona:'',backstory:'',notes:''};
+}
+
+// ============================================================
+// State & sync
+// ============================================================
+const socket = io({transports:['websocket','polling']});
+let S = null;
+const me = {name:'',code:'',dm:false,pw:'',hasPw:false};
+const view = {tab:'party',charId:null,story:'journal',q:'',filt:'',adv:'',hidden:false,amt:{},nc:{name:'',init:'',hp:'',ac:'',n:1,secret:false}};
+let joined = false, queue = [], presence = [];
+const uid = () => Math.random().toString(36).slice(2,10);
+const esc = s => String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const isObj = v => v && typeof v==='object' && !Array.isArray(v);
+const sorted = (o,key='o',desc=false) => Object.entries(o||{}).sort((a,b)=>desc?((b[1][key]||0)-(a[1][key]||0)):((a[1][key]||0)-(b[1][key]||0)));
+
+function getP(path, root=S){ let o=root; for(const k of path.split('.')){ if(o==null) return undefined; o=o[k]; } return o; }
+function setP(path, v, root=S){ const ks=path.split('.'); let o=root; for(let i=0;i<ks.length-1;i++){ if(!isObj(o[ks[i]])) o[ks[i]]={}; o=o[ks[i]]; } o[ks[ks.length-1]]=v; }
+function delP(path, root=S){ const ks=path.split('.'); const par=getP(ks.slice(0,-1).join('.'),root); if(isObj(par)) delete par[ks[ks.length-1]]; }
+
+function send(o){
+  if(joined && socket.connected) socket.emit('op', o, res => { if(res && !res.ok){ toast(res.err||'Change not saved'); resync(); } });
+  else queue.push(o);
+  saveCacheSoon();
+}
+function set(path, v){ setP(path, v); send({type:'set',path:path.split('.'),value:v}); }
+function del(path){ delP(path); send({type:'del',path:path.split('.')}); }
+
+// throttle text typing
+const pend = {};
+function setThrottled(path, v){
+  setP(path, v);
+  clearTimeout(pend[path]);
+  pend[path] = setTimeout(()=>{ delete pend[path]; send({type:'set',path:path.split('.'),value:getP(path)}); }, 350);
+}
+function flush(path){ if(pend[path]){ clearTimeout(pend[path]); delete pend[path]; send({type:'set',path:path.split('.'),value:getP(path)}); } }
+
+function applyRemote(op){
+  const path = op.path.join('.');
+  if(op.type==='set') setP(path, op.value); else delP(path);
+  if(op.path[0]==='log') renderLog(); else scheduleRender();
+  saveCacheSoon();
+}
+socket.on('op', applyRemote);
+socket.on('full', st => { S = st; render(); renderLog(); saveCacheSoon(); });
+socket.on('presence', p => { presence = p; renderHeader(); });
+socket.on('connect', () => { document.getElementById('conn').classList.add('hidden'); if(me.code) doJoin(me.code, true); });
+socket.on('disconnect', () => { joined=false; if(me.code) document.getElementById('conn').classList.remove('hidden'); });
+function resync(){ socket.emit('sync', {}, res => { if(res && res.ok){ S=res.state; render(); renderLog(); } }); }
+
+// keep a copy in this browser so the campaign survives if the free server wipes itself
+let cacheT;
+function saveCacheSoon(){ clearTimeout(cacheT); cacheT = setTimeout(()=>{ try{ if(S&&me.code) localStorage.setItem('pl:cache:'+me.code, JSON.stringify({state:S,full:me.dm})); }catch(e){} }, 800); }
+function loadCache(code){ try{ return JSON.parse(localStorage.getItem('pl:cache:'+code)); }catch(e){ return null; } }
+
+function doJoin(code, silent){
+  const cache = (S && me.code===code) ? {state:S,full:me.dm} : loadCache(code);
+  socket.emit('join', {code, name:me.name, dmPassword:me.pw, cache}, res => {
+    if(!res.ok){
+      if(silent && res.err && res.err.startsWith('Wrong')) { me.pw=''; return doJoin(code, true); }
+      document.getElementById('jErr').textContent = res.err; showJoin(); return;
+    }
+    me.code = res.code; me.dm = res.dm; me.hasPw = res.hasDmPassword;
+    S = res.state; joined = true;
+    const q = queue; queue = [];
+    for(const o of q){ const p=o.path.join('.'); if(o.type==='set') setP(p,o.value); else delP(p); send(o); }
+    try{ localStorage.setItem('pl:last', JSON.stringify({name:me.name,code:me.code,pw:me.pw})); }catch(e){}
+    history.replaceState(null,'','?c='+me.code);
+    document.getElementById('join').classList.add('hidden');
+    document.getElementById('app').classList.remove('hidden');
+    if(!silent && me.pw && !me.dm) toast('Joined as a player');
+    render(); renderLog(); saveCacheSoon();
+  });
+}
+
+// ============================================================
+// Join screen
+// ============================================================
+let joinMode = 'join';
+function showJoin(){ document.getElementById('join').classList.remove('hidden'); document.getElementById('app').classList.add('hidden'); }
+function setMode(m){
+  joinMode=m;
+  document.getElementById('segJoin').classList.toggle('on',m==='join');
+  document.getElementById('segNew').classList.toggle('on',m==='new');
+  document.getElementById('joinFields').classList.toggle('hidden',m!=='join');
+  document.getElementById('newFields').classList.toggle('hidden',m!=='new');
+  document.getElementById('jGo').textContent = m==='join'?'Join':'Create campaign';
+  document.getElementById('jErr').textContent='';
+}
+document.getElementById('segJoin').onclick=()=>setMode('join');
+document.getElementById('segNew').onclick=()=>setMode('new');
+document.getElementById('jGo').onclick=()=>{
+  const name = document.getElementById('jName').value.trim();
+  const err = document.getElementById('jErr');
+  if(!name){ err.textContent='Type your name first.'; return; }
+  me.name = name;
+  if(joinMode==='join'){
+    const code = document.getElementById('jCode').value.trim().toUpperCase();
+    if(!code){ err.textContent='Type the campaign code.'; return; }
+    me.pw = document.getElementById('jPw').value; me.code=''; S=null;
+    doJoin(code);
+  } else {
+    const camp = document.getElementById('nName').value.trim() || 'New Campaign';
+    const pw = document.getElementById('nPw').value;
+    if(!pw){ err.textContent='Pick a DM password so only you can see DM notes.'; return; }
+    socket.emit('create',{campaign:camp,dmPassword:pw}, res => {
+      if(!res.ok){ err.textContent=res.err; return; }
+      me.pw = pw; me.code=''; S=null; doJoin(res.code);
+      setTimeout(()=>toast('Campaign created! Share the code <b>'+res.code+'</b> with your players'),400);
+    });
+  }
+};
+document.querySelectorAll('#join input').forEach(i=>i.addEventListener('keydown',e=>{ if(e.key==='Enter') document.getElementById('jGo').click(); }));
+(function boot(){
+  const urlCode = (new URLSearchParams(location.search).get('c')||'').toUpperCase();
+  let last=null; try{ last=JSON.parse(localStorage.getItem('pl:last')); }catch(e){}
+  if(last?.name) document.getElementById('jName').value = last.name;
+  if(urlCode) document.getElementById('jCode').value = urlCode;
+  else if(last?.code) document.getElementById('jCode').value = last.code;
+  if(last?.name && last?.code && (!urlCode || urlCode===last.code)){
+    me.name = last.name; me.pw = last.pw||'';
+    if(socket.connected) doJoin(last.code, true); else me.code = last.code; // the connect handler joins
+  }
+})();
+
+// ============================================================
+// Rendering
+// ============================================================
+let RO = false; // read-only while rendering someone else's sheet
+let rq = null;
+function scheduleRender(){ if(rq) return; rq = requestAnimationFrame(()=>{ rq=null; render(); }); }
+
+function grabFocus(){
+  const ae = document.activeElement;
+  if(!(ae && ae.dataset && (ae.dataset.p || ae.dataset.v) && ae.closest('#hdr,#main'))) return null;
+  const fk = {sel: ae.dataset.p ? '[data-p="'+ae.dataset.p+'"]' : '[data-v="'+ae.dataset.v+'"]', st:ae.scrollTop};
+  try{ fk.s=ae.selectionStart; fk.e=ae.selectionEnd; }catch(e){}
+  return fk;
+}
+function putFocus(fk){
+  if(!fk) return;
+  const el = document.querySelector('#hdr '+fk.sel+',#main '+fk.sel);
+  if(el){ el.focus({preventScroll:true}); try{ if(fk.s!=null) el.setSelectionRange(fk.s,fk.e); }catch(e){} el.scrollTop=fk.st; }
+}
+function render(){
+  if(!S) return;
+  const fk = grabFocus();
+  renderHeader(true);
+  const m = document.getElementById('main');
+  const tabs = [['party','Party'],['sheet','Characters'],['combat','Combat'+(S.combat.active?' ⚔️':'')],['story','Story']];
+  if(me.dm) tabs.push(['dm','DM Screen']);
+  let h = '<nav class="tabs">'+tabs.map(([k,l])=>'<button data-a="tab" data-v="'+k+'" class="'+(view.tab===k?'act':'')+'">'+l+'</button>').join('')+'</nav>';
+  try{
+    if(view.tab==='party') h += vParty();
+    else if(view.tab==='sheet') h += vSheet();
+    else if(view.tab==='combat') h += vCombat();
+    else if(view.tab==='story') h += vStory();
+    else if(view.tab==='dm' && me.dm) h += vDM();
+    else { view.tab='party'; h += vParty(); }
+  }catch(e){ console.error(e); h += '<div class="empty">Something went wrong drawing this page: '+esc(e.message)+'</div>'; }
+  RO = false;
+  m.innerHTML = h;
+  putFocus(fk);
+  document.getElementById('bAdv').classList.toggle('on',view.adv==='adv');
+  document.getElementById('bDis').classList.toggle('on',view.adv==='dis');
+  document.getElementById('bHid').classList.toggle('on',view.hidden);
+}
+
+function renderHeader(inner){
+  if(!S) return;
+  const fk = inner ? null : grabFocus();
+  const people = presence.map(p=>'<span class="chip'+(p.dm?' dmb':'')+'"><span class="dot"></span>'+esc(p.name)+(p.dm?' (DM)':'')+'</span>').join(' ');
+  document.getElementById('hdr').innerHTML =
+    '<span class="logo">⚜ Party Ledger</span>'+
+    '<span class="camp">'+esc(S.meta.name)+'</span>'+
+    '<button class="chip" data-a="invite" title="Copy invite link">Code: <b class="gold">'+esc(me.code)+'</b> 📋</button>'+
+    '<label class="chip" title="Today\'s date in the game world">📅 <input data-p="meta.date" data-t="text" value="'+esc(S.meta.date)+'" placeholder="In-game date" style="width:150px;padding:1px 4px;background:transparent;border:none"></label>'+
+    '<span class="grow"></span>'+people+
+    '<span class="chip">You: <b>'+esc(me.name)+'</b>'+(me.dm?' <span class="gold">· DM</span>':'')+'</span>'+
+    '<button class="sm" data-a="exportAll" title="Download a backup of the whole campaign">💾 Backup</button>'+
+    (me.dm||!me.hasPw?'<button class="sm" data-a="importAll" title="Load a backup file">📂 Restore</button>':'')+
+    '<button class="sm ghost" data-a="leave">Leave</button>';
+  putFocus(fk);
+}
+
+// ---- input helpers (data-p = bound to the shared state) ----
+function I(path, o={}){
+  const v = getP(path);
+  const dis = (RO || o.dis) ? ' disabled' : '';
+  const cls = o.cls ? ' class="'+o.cls+'"' : '';
+  const ph = o.ph ? ' placeholder="'+esc(o.ph)+'"' : '';
+  const st = o.st ? ' style="'+o.st+'"' : '';
+  const t = o.t || 'text';
+  if(t==='num') return '<input type="number" data-p="'+path+'" data-t="num" value="'+(v??0)+'"'+cls+ph+st+dis+(o.min!=null?' min="'+o.min+'"':'')+(o.max!=null?' max="'+o.max+'"':'')+'>';
+  if(t==='chk') return '<input type="checkbox" data-p="'+path+'" data-t="bool"'+(v?' checked':'')+cls+dis+'>';
+  if(t==='area') return '<textarea data-p="'+path+'" data-t="text"'+cls+ph+st+dis+'>'+esc(v||'')+'</textarea>';
+  if(t==='sel') return '<select data-p="'+path+'" data-t="'+(o.num?'num':'text')+'"'+cls+st+dis+'>'+o.opts.map(x=>{const [val,lab]=Array.isArray(x)?x:[x,x];return '<option value="'+esc(val)+'"'+(String(v??'')===String(val)?' selected':'')+'>'+esc(lab)+'</option>';}).join('')+'</select>';
+  return '<input data-p="'+path+'" data-t="text" value="'+esc(v??'')+'"'+cls+ph+st+dis+'>';
+}
+const F = (label, inner, st='') => '<label class="f"'+(st?' style="'+st+'"':'')+'>'+label+inner+'</label>';
+const B = (act, label, data={}, cls='') => '<button class="'+cls+'" data-a="'+act+'"'+Object.entries(data).map(([k,v])=>' data-'+k+'="'+esc(v)+'"').join('')+(RO&&!/roll|nodis/.test(cls)&&!['roll','openChar'].includes(act)?' disabled':'')+'>'+label+'</button>';
+
+function canEditChar(c){ return me.dm || !c.owner || c.owner===me.name || c.open; }
+function hpBar(hp){
+  const max = Math.max(1,+hp.max||1), cur = Math.max(0,+hp.cur||0), pct = Math.min(100,cur/max*100);
+  const tmp = Math.min(100,(+hp.temp||0)/max*100);
+  return '<div class="hpbar"><i class="'+(pct<=25?'low':pct<=50?'mid':'')+'" style="width:'+pct+'%"></i>'+(tmp?'<em style="width:'+tmp+'%"></em>':'')+'</div>';
+}
+function condTags(c){
+  const t = CONDS.filter(k=>c.cond?.[k]).map(k=>'<span class="tag c">'+k+'</span>');
+  if(+c.exh) t.push('<span class="tag r">exhaustion '+c.exh+'</span>');
+  if(c.conc) t.push('<span class="tag">🔮 '+esc(c.conc)+'</span>');
+  if(c.insp) t.push('<span class="tag g">✨ inspired</span>');
+  if(+c.hp?.cur<=0) t.push('<span class="tag r">💀 down · saves '+(c.death?.s||0)+'✓ '+(c.death?.f||0)+'✗</span>');
+  return t.join('');
+}
+
+// ---------- Party ----------
+function vParty(){
+  const chars = sorted(S.characters);
+  let h = '<div class="row" style="margin-bottom:12px"><h2 class="grow" style="margin:0">The Party</h2>'+B('newChar','＋ New character',{},'pri')+'</div>';
+  if(!chars.length) return h+'<div class="empty">No characters yet. Click <b>New character</b> to make yours.</div>';
+  h += '<div class="pgrid">';
+  for(const [id,c] of chars){
+    const mine = c.owner===me.name;
+    h += '<div class="card pc" data-a="openChar" data-id="'+id+'"><span class="stripe" style="background:'+esc(c.color)+'"></span>'+
+      '<div class="row"><div class="grow"><div class="nm">'+esc(c.name)+'</div><div class="dim small">'+esc([c.race,c.cls,'Lv '+(c.level||1)].filter(Boolean).join(' · '))+'</div></div>'+
+      '<span class="chip'+(mine?' dmb':'')+'">'+esc(c.owner||'unclaimed')+'</span></div>'+
+      '<div class="stats"><div class="stat"><b>'+(c.ac||10)+'</b><span>AC</span></div><div class="stat"><b>'+(c.hp?.cur??0)+'/'+(c.hp?.max??0)+(+c.hp?.temp?'<small style="color:var(--blue)"> +'+c.hp.temp+'</small>':'')+'</b><span>HP</span></div><div class="stat"><b>'+passive(c,'perception')+'</b><span>Passive Perc.</span></div><div class="stat"><b>'+fmt(initB(c))+'</b><span>Init</span></div></div>'+
+      hpBar(c.hp||{})+'<div class="tags">'+condTags(c)+'</div></div>';
+  }
+  h += '</div>';
+  // party coin & shared notes
+  h += '<div class="cols" style="margin-top:14px;grid-template-columns:repeat(auto-fit,minmax(300px,1fr))"><div class="card"><h2>💰 Party Treasury</h2>'+coinsUI('party.coins')+'</div>'+
+       '<div class="card"><h2>📝 Shared Party Notes</h2>'+I('party.notes',{t:'area',ph:'Plans, rumours, shopping lists, who owes who…'})+'</div></div>';
+  return h;
+}
+function coinsUI(base){
+  return '<div class="coins">'+['cp','sp','ep','gp','pp'].map(k=>F('<span style="text-align:center">'+k.toUpperCase()+'</span>',I(base+'.'+k,{t:'num',min:0}))).join('')+'</div>';
+}
+
+// ---------- Character sheet ----------
+function vSheet(){
+  const chars = sorted(S.characters);
+  if(!view.charId || !S.characters[view.charId]){
+    const mine = chars.find(([id,c])=>c.owner===me.name);
+    view.charId = mine ? mine[0] : (chars[0]?.[0]||null);
+  }
+  let h = '<div class="charbar">'+chars.map(([id,c])=>'<button data-a="openChar" data-id="'+id+'" class="'+(id===view.charId?'on':'')+'"><span class="sw" style="background:'+esc(c.color)+'"></span>'+esc(c.name)+'</button>').join('')+B('newChar','＋ New',{},'ghost')+B('importChar','📂 Import',{},'ghost')+'</div>';
+  if(!view.charId) return h+'<div class="empty">No characters yet. Click <b>＋ New</b> to make one.</div>';
+  const id = view.charId, c = S.characters[id], b = 'characters.'+id;
+  RO = !canEditChar(c);
+  const pb = pbOf(c);
+  h += '<div class="sheet">';
+  // header
+  h += '<div class="card head"><div class="row wrap">'+
+    '<input type="color" data-p="'+b+'.color" data-t="text" value="'+esc(c.color||'#d8aa4e')+'" style="width:34px;height:34px;padding:2px;flex:none"'+(RO?' disabled':'')+'>'+
+    '<div class="grow" style="min-width:200px">'+I(b+'.name',{cls:'nmin',ph:'Character name'})+'</div>'+
+    '<label class="chip" title="Heroic Inspiration">✨ Inspiration '+I(b+'.insp',{t:'chk'})+'</label>'+
+    B('rest','☕ Short rest',{id,k:'short'})+B('rest','🌙 Long rest',{id,k:'long'})+
+    B('exportChar','⬇',{id},'ghost nodis')+B('delChar','🗑',{id},'ghost danger')+
+    '</div>'+
+    (RO?'<div class="small" style="color:var(--gold);margin:6px 4px">👁 This is '+esc(c.owner)+'\'s character. You can look and roll, but only they (or the DM) can change it.</div>':'')+
+    '<div class="hgrid">'+
+      F('Race / species',I(b+'.race'))+F('Class',I(b+'.cls',{ph:'e.g. Fighter / Rogue'}))+F('Subclass',I(b+'.subclass'))+
+      F('Level',I(b+'.level',{t:'num',min:1,max:20}))+F('Background',I(b+'.background'))+F('Alignment',I(b+'.alignment'))+F('XP',I(b+'.xp',{t:'num',min:0}))+
+      F('Player',(me.dm||c.owner===me.name||!c.owner)?I(b+'.owner',{ph:'Player name'}):'<input value="'+esc(c.owner)+'" disabled>')+
+    '</div>'+
+    ((me.dm||c.owner===me.name)?'<label class="row small dim" style="margin-top:8px;gap:6px">'+I(b+'.open',{t:'chk'})+' Let anyone at the table edit this character</label>':'')+
+    (!c.owner?'<div style="margin-top:8px">'+B('claim','🙋 This is my character',{id},'pri sm')+'</div>':'')+
+  '</div>';
+
+  h += '<div class="cols">';
+  // ---- column 1: abilities, saves, skills
+  h += '<div class="col"><div class="card"><h2>Abilities <span class="sp"></span><span class="small dim" style="font-family:Inter">Proficiency '+fmt(pb)+'</span></h2><div class="abil">';
+  for(const a of ABIL){
+    const m = mod(c.ab?.[a]);
+    h += '<div class="ab"><div class="l">'+a.toUpperCase()+'</div><span class="m" data-a="roll" data-e="1d20'+fmt(m)+'" data-l="'+ABN[a]+' check" data-as="'+esc(c.name)+'" title="Roll a '+ABN[a]+' check">'+fmt(m)+'</span>'+
+      I(b+'.ab.'+a,{t:'num',min:1,max:30})+
+      '<div class="sv">'+I(b+'.saves.'+a,{t:'chk'})+'<a data-a="roll" data-e="1d20'+fmt(saveB(c,a))+'" data-l="'+ABN[a]+' save" data-as="'+esc(c.name)+'">Save '+fmt(saveB(c,a))+'</a></div></div>';
+  }
+  h += '</div></div>';
+  h += '<div class="card"><h2>Skills <span class="sp"></span><label class="row small dim" style="font-family:Inter;gap:4px;text-transform:none">'+I(b+'.jack',{t:'chk'})+'Jack of all Trades</label></h2>';
+  for(const [k,n,a] of SKILLS){
+    const p = +(c.skills?.[k]||0), v = skillB(c,k);
+    h += '<div class="sk"><button class="pb '+(p===2?'p2':p===1?'p1':'')+'" data-a="prof" data-p="'+b+'.skills.'+k+'" title="Click: none → proficient → expertise"'+(RO?' disabled':'')+'>'+(p===2?'E':p===1?'P':'')+'</button>'+
+      '<span class="bn" data-a="roll" data-e="1d20'+fmt(v)+'" data-l="'+n+'" data-as="'+esc(c.name)+'">'+fmt(v)+'</span>'+
+      '<span class="nm2" data-a="roll" data-e="1d20'+fmt(v)+'" data-l="'+n+'" data-as="'+esc(c.name)+'">'+n+'</span><span class="ab2">'+a.toUpperCase()+'</span></div>';
+  }
+  h += '<div class="row small dim" style="margin-top:8px;justify-content:space-around"><span>Passive Perception <b class="gold">'+passive(c,'perception')+'</b></span><span>Insight <b class="gold">'+passive(c,'insight')+'</b></span><span>Investigation <b class="gold">'+passive(c,'investigation')+'</b></span></div></div></div>';
+
+  // ---- column 2: combat, attacks, resources
+  const hp = c.hp||{};
+  h += '<div class="col"><div class="card"><h2>Combat</h2><div class="big3">'+
+    '<div class="bx"><div class="l">Armor Class</div>'+I(b+'.ac',{t:'num'})+'</div>'+
+    '<div class="bx"><div class="l">Initiative</div><div class="v" data-a="roll" data-e="1d20'+fmt(initB(c))+'" data-l="Initiative" data-as="'+esc(c.name)+'">'+fmt(initB(c))+'</div></div>'+
+    '<div class="bx"><div class="l">Speed</div>'+I(b+'.speed',{t:'num'})+'</div>'+
+    '<div class="bx"><div class="l">Init bonus</div>'+I(b+'.initMisc',{t:'num'})+'</div></div>'+
+    '<div class="hpbox"><div class="bx"><div class="l">Current HP</div>'+I(b+'.hp.cur',{t:'num'})+'</div><div class="bx"><div class="l">Max HP</div>'+I(b+'.hp.max',{t:'num',min:0})+'</div><div class="bx"><div class="l">Temp HP</div>'+I(b+'.hp.temp',{t:'num',min:0})+'</div></div>'+
+    '<div style="margin-top:8px">'+hpBar(hp)+'</div>'+
+    '<div class="dmg"><input type="number" data-v="amt.'+id+'" value="'+esc(view.amt[id]??'')+'" placeholder="amount" min="0"'+(RO?' disabled':'')+'>'+B('hp','💥 Damage',{base:b+'.hp',k:'dmg',id},'danger')+B('hp','💚 Heal',{base:b+'.hp',k:'heal',id})+B('hp','🛡 Temp',{base:b+'.hp',k:'temp',id})+'</div>'+
+    '<div class="row wrap" style="margin-top:12px;gap:14px">'+
+      '<div class="grow">'+F('Hit dice','<div class="row" style="gap:4px">'+I(b+'.hd.die',{t:'sel',opts:['d6','d8','d10','d12'],st:'width:70px'})+'<span class="dim small">used</span>'+I(b+'.hd.used',{t:'num',min:0,st:'width:54px'})+'<span class="dim small">of</span>'+I(b+'.hd.total',{t:'num',min:0,st:'width:54px'})+B('spendHD','Spend',{id},'sm')+'</div>')+'</div>'+
+    '</div>'+
+    '<div class="row wrap" style="margin-top:10px;gap:14px">'+
+      '<div>'+F('Death saves','<div class="row" style="gap:10px"><span class="small dim">✓</span>'+pips(b+'.death.s',3,c.death?.s,'s')+'<span class="small dim">✗</span>'+pips(b+'.death.f',3,c.death?.f,'f')+B('deathSave','Roll',{id},'sm roll')+'</div>')+'</div>'+
+      '<div style="width:110px">'+F('Exhaustion',I(b+'.exh',{t:'sel',num:true,opts:[0,1,2,3,4,5,6]}))+'</div>'+
+    '</div>'+
+    '<div style="margin-top:10px">'+F('Concentrating on','<div class="row">'+I(b+'.conc',{ph:'(nothing)'})+(c.conc?B('setv','Drop',{p:b+'.conc',v:''},'sm'):'')+'</div>')+'</div>'+
+    '<div style="margin-top:10px"><div class="small dim" style="margin-bottom:4px;text-transform:uppercase;letter-spacing:.05em;font-size:11px">Conditions</div><div class="conds">'+
+      CONDS.map(k=>'<label class="cnd">'+I(b+'.cond.'+k,{t:'chk'})+k+'</label>').join('')+'</div></div>'+
+  '</div>';
+  // attacks
+  h += '<div class="card"><h2>Attacks <span class="sp"></span>'+B('add','＋',{c:b+'.attacks',t:'attack'},'sm')+'</h2>';
+  const atks = sorted(c.attacks);
+  if(!atks.length) h += '<div class="dim small">No attacks yet. Add your weapons and attack cantrips.</div>';
+  else {
+    h += '<table class="lt"><tr><th>Name</th><th style="width:58px">To hit</th><th style="width:96px">Damage</th><th></th></tr>';
+    for(const [aid,a] of atks){
+      const ab = b+'.attacks.'+aid;
+      h += '<tr><td>'+I(ab+'.name',{ph:'Longsword'})+'</td><td>'+I(ab+'.hit',{ph:'+5'})+'</td><td>'+I(ab+'.dmg',{ph:'1d8+3'})+'</td><td style="white-space:nowrap">'+
+        B('atk','🎯',{id,a:aid,k:'hit'},'sm roll')+B('atk','💥',{id,a:aid,k:'dmg'},'sm roll')+B('atk','✦',{id,a:aid,k:'crit'},'sm roll')+B('delItem','✕',{p:ab},'ghost sm danger')+'</td></tr>'+
+        '<tr><td colspan="4" style="padding-bottom:8px">'+I(ab+'.notes',{ph:'Damage type, range, properties…',st:'font-size:12px;padding:3px 6px'})+'</td></tr>';
+    }
+    h += '</table><div class="faint small">🎯 roll to hit · 💥 roll damage · ✦ critical damage</div>';
+  }
+  h += '</div>';
+  // resources
+  h += '<div class="card"><h2>Class Resources <span class="sp"></span>'+B('add','＋',{c:b+'.res',t:'res'},'sm')+'</h2>';
+  const res = sorted(c.res);
+  if(!res.length) h += '<div class="dim small">Track things like Rage, Ki, Bardic Inspiration, Channel Divinity, Action Surge, Sorcery Points…</div>';
+  for(const [rid,r] of res){
+    const rb = b+'.res.'+rid;
+    h += '<div class="row" style="margin-bottom:6px">'+I(rb+'.name',{ph:'Rage',st:'flex:1'})+B('inc','−',{p:rb+'.cur',v:-1,max:r.max},'sm')+
+      I(rb+'.cur',{t:'num',st:'width:50px;text-align:center'})+'<span class="dim">/</span>'+I(rb+'.max',{t:'num',st:'width:50px;text-align:center'})+B('inc','+',{p:rb+'.cur',v:1,max:r.max},'sm')+
+      I(rb+'.reset',{t:'sel',opts:[['short','Short rest'],['long','Long rest'],['none','Manual']],st:'width:104px'})+B('delItem','✕',{p:rb},'ghost sm danger')+'</div>';
+  }
+  h += '</div></div>';
+
+  // ---- column 3: spells, inventory
+  const sp = c.spell||{};
+  h += '<div class="col"><div class="card"><h2>Spellcasting</h2>'+
+    '<div class="row" style="gap:8px">'+F('Ability',I(b+'.spell.ab',{t:'sel',opts:[['','None'],...ABIL.map(a=>[a,ABN[a]])]}),'flex:1.4')+
+      '<div class="bx" style="flex:1"><div class="l">Save DC</div><div class="v" style="cursor:default">'+(sp.ab?spellDC(c):'–')+'</div></div>'+
+      '<div class="bx" style="flex:1"><div class="l">Spell attack</div><div class="v" data-a="roll" data-e="1d20'+fmt(spellAtk(c))+'" data-l="Spell attack" data-as="'+esc(c.name)+'">'+(sp.ab?fmt(spellAtk(c)):'–')+'</div></div>'+
+      F('Bonus',I(b+'.spell.bonus',{t:'num'}),'width:60px')+'</div>'+
+    '<div style="margin-top:10px"><div class="small dim" style="font-size:11px;text-transform:uppercase;letter-spacing:.05em">Spell slots <span class="faint" style="text-transform:none">(set the max, click circles to mark used)</span></div>';
+  for(let l=1;l<=9;l++){
+    const s = sp.slots?.[l]||{max:0,used:0};
+    if(!(+s.max) && l>1 && !(+sp.slots?.[l-1]?.max)) continue;
+    h += '<div class="slot"><span class="lv">'+ORD[l]+'</span>'+I(b+'.spell.slots.'+l+'.max',{t:'num',min:0,max:9})+pips(b+'.spell.slots.'+l+'.used',+s.max||0,s.used)+'</div>';
+  }
+  h += '<div class="slot"><span class="lv" title="Warlock Pact Magic">Pact</span>'+I(b+'.spell.pact.max',{t:'num',min:0,max:6})+pips(b+'.spell.pact.used',+sp.pact?.max||0,sp.pact?.used)+(+sp.pact?.max?'<span class="small dim">level</span>'+I(b+'.spell.pact.lvl',{t:'num',min:1,max:5,st:'width:48px'}):'')+'</div></div>';
+  // spell list
+  h += '<h2 style="margin-top:14px">Spells <span class="sp"></span>'+B('add','＋ Spell',{c:b+'.spells',t:'spell'},'sm')+'</h2>';
+  const spells = Object.entries(c.spells||{}).sort((x,y)=>(+x[1].lvl||0)-(+y[1].lvl||0)||(x[1].o||0)-(y[1].o||0));
+  if(!spells.length) h += '<div class="dim small">No spells yet.</div>';
+  let lastL = -1;
+  for(const [sid,s] of spells){
+    const L = +s.lvl||0, sb = b+'.spells.'+sid;
+    if(L!==lastL){ h += '<div class="splv">'+(L?ORD[L]+' level':'Cantrips')+'</div>'; lastL=L; }
+    h += '<div class="row" style="margin-bottom:4px;gap:5px">'+(L?'<span title="Prepared">'+I(sb+'.prep',{t:'chk'})+'</span>':'<span style="width:16px"></span>')+
+      I(sb+'.name',{ph:'Spell name',st:'flex:1'})+I(sb+'.lvl',{t:'sel',num:true,opts:[0,1,2,3,4,5,6,7,8,9].map(n=>[n,n?n:'C']),st:'width:52px'})+
+      '<label class="chip" title="Concentration" style="padding:2px 6px">C'+I(sb+'.conc',{t:'chk'})+'</label>'+
+      B('cast','Cast',{id,s:sid},'sm')+B('delItem','✕',{p:sb},'ghost sm danger')+'</div>'+
+      (s.notes||!RO?'<div style="margin:0 0 6px 21px">'+I(sb+'.notes',{ph:'Range, damage, components, notes…',st:'font-size:12px;padding:3px 6px'})+'</div>':'');
+  }
+  h += '</div>';
+  // inventory
+  const inv = sorted(c.inv);
+  const coinWt = ['cp','sp','ep','gp','pp'].reduce((a,k)=>a+(+c.coins?.[k]||0),0)/50;
+  const wt = inv.reduce((a,[,x])=>a+(+x.qty||0)*(+x.wt||0),0)+coinWt;
+  const cap = 15*(+c.ab?.str||10);
+  const att = inv.filter(([,x])=>x.att).length;
+  h += '<div class="card"><h2>Inventory <span class="sp"></span>'+B('add','＋ Item',{c:b+'.inv',t:'item'},'sm')+'</h2>';
+  if(inv.length){
+    h += '<table class="lt"><tr><th title="Equipped">Eq</th><th>Item</th><th style="width:52px">Qty</th><th style="width:56px">Lb</th><th title="Attuned">Att</th><th></th></tr>';
+    for(const [iid,x] of inv){
+      const ib = b+'.inv.'+iid;
+      h += '<tr><td>'+I(ib+'.eq',{t:'chk'})+'</td><td>'+I(ib+'.name',{ph:'Item'})+'</td><td>'+I(ib+'.qty',{t:'num',min:0})+'</td><td>'+I(ib+'.wt',{t:'num',min:0})+'</td><td>'+I(ib+'.att',{t:'chk'})+'</td><td>'+B('delItem','✕',{p:ib},'ghost sm danger')+'</td></tr>';
+      if(x.notes||!RO) h += '<tr><td></td><td colspan="5" style="padding-bottom:6px">'+I(ib+'.notes',{ph:'Notes',st:'font-size:12px;padding:3px 6px'})+'</td></tr>';
+    }
+    h += '</table>';
+  } else h += '<div class="dim small">Nothing in your pack yet.</div>';
+  h += '<div class="row small" style="margin:8px 0;justify-content:space-between"><span class="'+(wt>cap?'gold':'dim')+'">Carrying '+(Math.round(wt*10)/10)+' / '+cap+' lb'+(wt>cap?' — over capacity!':'')+'</span><span class="'+(att>3?'gold':'dim')+'">Attuned '+att+' / 3</span></div>'+coinsUI(b+'.coins')+'</div>';
+  h += '</div></div>';
+
+  // notes
+  h += '<div class="notes">'+
+    '<div class="card"><h2>Features &amp; Traits</h2>'+I(b+'.feats',{t:'area',ph:'Class features, racial traits, feats…'})+'</div>'+
+    '<div class="card"><h2>Proficiencies &amp; Languages</h2>'+I(b+'.profs',{t:'area',ph:'Armor, weapons, tools, languages…'})+'</div>'+
+    '<div class="card"><h2>Personality</h2>'+I(b+'.persona',{t:'area',ph:'Traits, ideals, bonds, flaws…'})+'</div>'+
+    '<div class="card"><h2>Backstory</h2>'+I(b+'.backstory',{t:'area',ph:'Where did they come from?'})+'</div>'+
+    '<div class="card"><h2>Personal Notes</h2>'+I(b+'.notes',{t:'area',ph:'Anything else you want to remember…'})+'</div>'+
+  '</div></div>';
+  return h;
+}
+function pips(path, n, used, cls=''){
+  used = +used||0; let h = '<span class="pips">';
+  for(let i=0;i<n;i++) h += '<button class="pip '+cls+(i<used?' on':'')+'" data-a="pip" data-p="'+path+'" data-i="'+i+'"'+(RO?' disabled':'')+'></button>';
+  return h+'</span>';
+}
+
+// ---------- Combat ----------
+function combatOrder(){
+  return Object.entries(S.combat.list||{}).sort((a,b)=>(+b[1].init||0)-(+a[1].init||0)||(+b[1].dex||0)-(+a[1].dex||0)||(a[1].o||0)-(b[1].o||0));
+}
+function vCombat(){
+  const cb = S.combat, order = combatOrder();
+  let h = '<div class="card" style="margin-bottom:12px"><div class="row wrap">'+
+    '<h2 style="margin:0" class="grow">⚔️ Initiative '+(cb.active?'<span class="chip">Round <b class="gold">'+(cb.round||1)+'</b></span>':'<span class="chip">Not in combat</span>')+'</h2>'+
+    (cb.active?B('turn','◀ Prev',{v:-1})+B('turn','Next turn ▶',{v:1},'pri')+B('endCombat','End combat',{},'danger'):B('startCombat','Start combat',{},'pri'))+
+    B('addParty','＋ Add party')+(me.dm?B('rollMon','🎲 Roll monster initiative'):'')+B('clearCombat','Clear',{},'ghost danger')+
+  '</div>'+
+  '<div class="row wrap" style="margin-top:12px;gap:6px">'+
+    '<input data-v="nc.name" value="'+esc(view.nc.name)+'" placeholder="Monster / NPC name" style="flex:2;min-width:140px">'+
+    '<input data-v="nc.init" type="number" value="'+esc(view.nc.init)+'" placeholder="Init" style="width:70px" title="Leave blank to roll">'+
+    '<input data-v="nc.hp" type="number" value="'+esc(view.nc.hp)+'" placeholder="HP" style="width:70px">'+
+    '<input data-v="nc.ac" type="number" value="'+esc(view.nc.ac)+'" placeholder="AC" style="width:70px">'+
+    '<input data-v="nc.dex" type="number" value="'+esc(view.nc.dex??'')+'" placeholder="Dex mod" style="width:80px">'+
+    '<input data-v="nc.n" type="number" value="'+esc(view.nc.n)+'" min="1" max="20" style="width:60px" title="How many">'+
+    (me.dm?'<label class="chip" title="Players won\'t see it until you reveal it">Hidden <input type="checkbox" data-v="nc.secret"'+(view.nc.secret?' checked':'')+'></label>':'')+
+    B('addMon','＋ Add',{},'pri')+'</div></div>';
+  if(!order.length) return h+'<div class="empty">Nobody in the fight yet. Add the party and some monsters.</div>';
+  h += '<div class="cbt">';
+  for(const [id,x] of order){
+    const c = x.char ? S.characters[x.char] : null;
+    if(x.char && !c) continue;
+    const name = c ? c.name : x.name;
+    const hp = c ? c.hp||{} : x.hp||{};
+    const hpBase = c ? 'characters.'+x.char+'.hp' : 'combat.list.'+id+'.hp';
+    const canHp = c ? canEditChar(c) : true;
+    const showHp = c || me.dm || !x.hideHp;
+    const down = (+hp.cur||0)<=0;
+    let hpH;
+    if(showHp){
+      RO = !canHp;
+      hpH = '<div class="hpi">'+I(hpBase+'.cur',{t:'num'})+'<span class="dim">/</span>'+I(hpBase+'.max',{t:'num'})+(+hp.temp?'<span class="small" style="color:var(--blue)">+'+hp.temp+'</span>':'')+'</div><div style="margin-top:4px">'+hpBar(hp)+'</div>';
+      RO = false;
+    } else {
+      const pct = (+hp.cur||0)/Math.max(1,+hp.max||1);
+      hpH = '<span class="tag '+(pct<=0?'r':pct<=.5?'':'g')+'">'+(pct<=0?'Down':pct<=.5?'Bloodied':pct<1?'Hurt':'Unhurt')+'</span>';
+    }
+    h += '<div class="cr'+(cb.turn===id?' turn':'')+(down?' down':'')+(x.secret?' sec':'')+'">'+
+      '<input class="init" type="number" data-p="combat.list.'+id+'.init" data-t="num" value="'+(x.init??0)+'">'+
+      '<div><div class="cn">'+(cb.turn===id?'▶ ':'')+(c?'<span style="color:'+esc(c.color)+'">●</span> ':'👹 ')+(c?esc(name):I('combat.list.'+id+'.name',{st:'padding:2px 6px;font-weight:600'}))+(x.secret?' <span class="tag c">hidden</span>':'')+'</div>'+
+        '<div class="small dim">AC '+(c?c.ac:(me.dm||!x.hideHp?'<input type="number" data-p="combat.list.'+id+'.ac" data-t="num" value="'+(x.ac??'')+'" style="width:50px;padding:1px 4px">':'?'))+(c?' · '+esc(c.owner||''):'')+'</div></div>'+
+      '<div>'+hpH+'</div>'+
+      '<div>'+(showHp&&canHp?'<input type="number" data-v="amt.'+id+'" value="'+esc(view.amt[id]??'')+'" placeholder="±" style="padding:4px;text-align:center">':'')+'</div>'+
+      '<div>'+(c?'<div class="tags" style="margin:0">'+condTags(c)+'</div>':I('combat.list.'+id+'.notes',{ph:'Conditions, notes…',st:'padding:4px 6px'}))+'</div>'+
+      '<div class="cact row" style="gap:3px">'+(showHp&&canHp?B('hp','💥',{base:hpBase,k:'dmg',id},'sm danger')+B('hp','💚',{base:hpBase,k:'heal',id},'sm'):'')+
+        (c?B('openChar','📄',{id:x.char},'sm'):'')+
+        (me.dm&&!c?B('setv',x.hideHp?'👁 Show HP':'🙈 Hide HP',{p:'combat.list.'+id+'.hideHp',b:x.hideHp?'0':'1'},'sm ghost'):'')+
+        (me.dm?B('secret',x.secret?'👁 Reveal':'🙈 Hide',{p:'combat.list.'+id},'sm ghost'):'')+
+        B('delItem','✕',{p:'combat.list.'+id},'sm ghost danger')+'</div>'+
+    '</div>';
+  }
+  return h+'</div>';
+}
+
+// ---------- Story ----------
+function nextSession(){ return Object.values(S.story.journal||{}).reduce((m,e)=>Math.max(m,+e.session||0),0)+1; }
+function vStory(){
+  const def = STORY[view.story] ? view.story : 'journal'; view.story = def;
+  const sc = STORY[def];
+  let h = '<nav class="tabs sub">'+Object.entries(STORY).map(([k,d])=>'<button data-a="story" data-v="'+k+'" class="'+(k===def?'act':'')+'">'+d.icon+' '+d.label+' <span class="faint">'+Object.keys(S.story[k]||{}).length+'</span></button>').join('')+'</nav>';
+  h += '<div class="row wrap" style="margin-bottom:12px"><input data-v="q" value="'+esc(view.q)+'" placeholder="🔍 Search '+sc.label.toLowerCase()+'…" style="max-width:300px">';
+  if(sc.filter){
+    const opts = sc.fields.find(f=>f[0]===sc.filter)[3];
+    h += '<select data-v="filt" style="max-width:160px"><option value="">All</option>'+opts.map(o=>'<option'+(view.filt===o?' selected':'')+'>'+o+'</option>').join('')+'</select>';
+  }
+  h += '<span class="grow"></span>'+B('addStory','＋ Add '+sc.add,{k:def},'pri')+'</div>';
+  if(def==='loot') h += '<div class="card" style="margin-bottom:12px"><h2>💰 Party Treasury</h2>'+coinsUI('party.coins')+'</div>';
+  let items = sorted(S.story[def], 'o', !!sc.newest);
+  const q = view.q.trim().toLowerCase();
+  if(q) items = items.filter(([,e])=>JSON.stringify(e).toLowerCase().includes(q));
+  if(sc.filter && view.filt) items = items.filter(([,e])=>e[sc.filter]===view.filt);
+  if(!items.length) return h+'<div class="empty">Nothing here yet.'+(q||view.filt?' (Try clearing the search.)':'')+'</div>';
+  h += '<div class="sgrid">';
+  for(const [id,e] of items){
+    const b = 'story.'+def+'.'+id;
+    const stv = sc.filter ? e[sc.filter] : (def==='locations'?e.visited:def==='npcs'?e.alive:'');
+    h += '<div class="card ent'+(e.secret?' sec':'')+(stv?' st-'+String(stv).replace(/ /g,'-'):'')+'">'+
+      '<div class="row">'+I(b+'.title',{cls:'tt grow',ph:'Title'})+(e.secret?'<span class="tag c">DM only</span>':'')+
+        (me.dm?B('secret',e.secret?'👁 Reveal':'🙈 Hide',{p:b},'ghost sm'):'')+B('delItem','🗑',{p:b},'ghost sm danger')+'</div>'+
+      '<div class="fr">'+sc.fields.map(([k,l,t,o])=>F(l,I(b+'.'+k,{t:t==='num'?'num':t==='sel'?'sel':'text',opts:o}))).join('')+'</div>'+
+      I(b+'.text',{t:'area',ph:sc.ph})+
+      '<div class="faint small">Added by '+esc(e.by||'?')+(e.o?' · '+new Date(e.o).toLocaleDateString():'')+'</div>'+
+    '</div>';
+  }
+  return h+'</div>';
+}
+
+// ---------- DM ----------
+function vDM(){
+  return '<div class="cols" style="grid-template-columns:repeat(auto-fit,minmax(320px,1fr))">'+
+    '<div class="col"><div class="card"><h2>🔒 DM Notes <span class="sp"></span><span class="small dim" style="font-family:Inter">Only you can see this</span></h2>'+I('dm.notes',{t:'area',ph:'Secrets, plot twists, what the villain is really up to…',st:'min-height:240px'})+'</div>'+
+    '<div class="card"><h2>🗒 Session Prep</h2>'+I('dm.prep',{t:'area',ph:'Encounters, NPC voices, loot to hand out next session…',st:'min-height:180px'})+'</div></div>'+
+    '<div class="col"><div class="card"><h2>Campaign</h2>'+F('Campaign name',I('meta.name'))+'<div style="height:8px"></div>'+F('In-game date',I('meta.date'))+'</div>'+
+    '<div class="card"><h2>DM tips</h2><div class="small dim" style="display:flex;flex-direction:column;gap:8px">'+
+      '<div>🙈 on any story card or combatant hides it from players until you click 👁 / Reveal.</div>'+
+      '<div>🔒 To DM in the dice panel makes your rolls secret.</div>'+
+      '<div>Monsters\' HP shows as Unhurt / Hurt / Bloodied / Down to players unless you click 👁 Show HP.</div>'+
+      '<div>You can edit every character. Players can only edit their own.</div>'+
+      '<div>💾 Backup downloads everything, including your secrets. Do this after each session.</div>'+
+    '</div></div></div></div>';
+}
+
+// ---------- Log ----------
+function renderLog(){
+  if(!S) return;
+  const el = document.getElementById('log');
+  const ents = Object.values(S.log||{}).sort((a,b)=>b.ts-a.ts);
+  el.innerHTML = ents.length ? ents.map(e=>{
+    const tm = new Date(e.ts).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'});
+    if(e.t==='chat') return '<div class="le chat'+(e.secret?' sec':'')+'"><span class="who">'+esc(e.who)+'</span>'+(e.secret?' <span class="tag c">to DM</span>':'')+' <span class="faint small">'+tm+'</span><div>'+esc(e.text)+'</div></div>';
+    return '<div class="le'+(e.crit?' '+e.crit:'')+(e.secret?' sec':'')+'"><span class="tot">'+e.total+'</span><span class="who">'+esc(e.as||e.who)+'</span>'+(e.as&&e.as!==e.who?' <span class="faint small">('+esc(e.who)+')</span>':'')+
+      (e.secret?' <span class="tag c">🔒 secret</span>':'')+'<div>'+esc(e.label||'Roll')+(e.crit==='nat20'?' <b class="gold">NAT 20!</b>':e.crit==='nat1'?' <b style="color:#ff7a6c">nat 1</b>':'')+'</div>'+
+      '<div class="det">'+esc(e.expr)+' → '+esc(e.detail).replace(/~(\d+)~/g,'<s>$1</s>')+' · '+tm+'</div></div>';
+  }).join('') : '<div class="dim small" style="text-align:center;padding:20px">Rolls and messages show up here for everyone.</div>';
+}
+
+// ============================================================
+// Events
+// ============================================================
+function readVal(el){
+  if(el.dataset.t==='num') return el.value==='' ? 0 : Number(el.value);
+  if(el.dataset.t==='bool') return el.checked;
+  return el.value;
+}
+document.addEventListener('input', e=>{
+  const el = e.target;
+  if(el.dataset.v){ setP(el.dataset.v, el.type==='checkbox'?el.checked:el.value, view); if(el.dataset.v==='q') scheduleRender(); return; }
+  if(!el.dataset.p || el.type==='checkbox' || el.tagName==='SELECT' || el.type==='color') return;
+  setThrottled(el.dataset.p, readVal(el));
+});
+document.addEventListener('change', e=>{
+  const el = e.target;
+  if(el.dataset.v){ setP(el.dataset.v, el.type==='checkbox'?el.checked:el.value, view); if(el.dataset.v==='filt') scheduleRender(); return; }
+  if(!el.dataset.p) return;
+  const v = readVal(el);
+  if(el.type==='checkbox' || el.tagName==='SELECT' || el.type==='color'){ set(el.dataset.p, v); }
+  else { setP(el.dataset.p, v); clearTimeout(pend[el.dataset.p]); delete pend[el.dataset.p]; send({type:'set',path:el.dataset.p.split('.'),value:v}); }
+  scheduleRender();
+});
+document.addEventListener('keydown', e=>{
+  const el = e.target;
+  if(e.key==='Enter' && el.dataset.v && el.dataset.v.startsWith('amt.')){ const btn = el.closest('.dmg,.cr')?.querySelector('[data-k="dmg"]'); if(btn) btn.click(); }
+  if(e.key==='Enter' && el.dataset.v && el.dataset.v.startsWith('nc.')) A.addMon();
+});
+document.addEventListener('click', e=>{
+  const el = e.target.closest('[data-a]');
+  if(!el || el.disabled) return;
+  const fn = A[el.dataset.a];
+  if(fn){ e.preventDefault(); fn(el.dataset, el); }
+});
+document.getElementById('exprForm').onsubmit = e=>{ e.preventDefault(); const v=document.getElementById('expr').value.trim(); if(v) doRoll(v,'',''); };
+document.getElementById('chatForm').onsubmit = e=>{
+  e.preventDefault(); const i=document.getElementById('chatIn'); const t=i.value.trim(); if(!t) return;
+  socket.emit('chat',{text:t,toDm:view.hidden&&!me.dm},res=>{ if(res?.ok){ i.value=''; if(view.hidden&&!me.dm) toast('Sent privately to the DM'); } });
+};
+document.getElementById('fileIn').onchange = e=>{
+  const f = e.target.files[0]; e.target.value=''; if(!f) return;
+  const r = new FileReader();
+  r.onload = ()=>{ try{ const d = JSON.parse(r.result); fileCb && fileCb(d); }catch(err){ toast('That file isn\'t a valid backup.'); } };
+  r.readAsText(f);
+};
+let fileCb = null;
+function pickFile(cb){ fileCb = cb; document.getElementById('fileIn').click(); }
+
+function toast(html, ms=3200){
+  const t = document.createElement('div'); t.className='toast'; t.innerHTML=html;
+  const box=document.getElementById('toasts'); box.appendChild(t); while(box.children.length>3) box.firstChild.remove(); setTimeout(()=>t.remove(), ms);
+}
+function doRoll(expr, label, as, cb){
+  if(view.adv && /^1?d20(?![0-9])/.test(expr)){
+    expr = expr.replace(/^1?d20/, view.adv==='adv'?'2d20kh1':'2d20kl1');
+    label = (label||'d20')+(view.adv==='adv'?' (advantage)':' (disadvantage)');
+  }
+  socket.emit('roll',{expr,label,as,hidden:view.hidden}, res=>{
+    if(!res?.ok){ toast(res?.err||'Could not roll'); return; }
+    toast((as?esc(as)+' · ':'')+esc(label||expr)+': <b>'+res.total+'</b>'+(res.crit==='nat20'?' 🎉':res.crit==='nat1'?' 💀':''));
+    cb && cb(res);
+  });
+}
+const clamp = (v,lo,hi)=>Math.max(lo,Math.min(hi,v));
+function stamp(obj){ obj.o = Date.now(); obj.by = me.name; return obj; }
+
+// ============================================================
+// Actions
+// ============================================================
+const A = {
+  tab(d){ view.tab=d.v; view.q=''; view.filt=''; render(); window.scrollTo(0,0); },
+  story(d){ view.story=d.v; view.q=''; view.filt=''; render(); },
+  openChar(d){ view.tab='sheet'; view.charId=d.id; render(); window.scrollTo(0,0); },
+  newChar(){ const id=uid(); set('characters.'+id, newChar(me.name)); view.tab='sheet'; view.charId=id; render(); setTimeout(()=>{ const n=document.querySelector('.nmin'); if(n){n.focus();n.select();} },50); },
+  delChar(d){ const c=S.characters[d.id]; if(confirm('Delete '+c.name+' for everyone? This can\'t be undone.')){ del('characters.'+d.id); for(const [k,x] of Object.entries(S.combat.list)) if(x.char===d.id) del('combat.list.'+k); view.charId=null; render(); } },
+  claim(d){ set('characters.'+d.id+'.owner', me.name); render(); },
+  roll(d){ doRoll(d.e, d.l, d.as||''); },
+  qd(d){ doRoll('1d'+d.v, 'd'+(d.v==='100'?'%':d.v), ''); },
+  adv(d){ view.adv = view.adv===d.v ? '' : d.v; render(); },
+  hid(){ view.hidden=!view.hidden; render(); toast(view.hidden?(me.dm?'Your rolls are now secret':'Rolls and chat now go only to the DM'):'Rolls are public again'); },
+  openSide(){ document.getElementById('side').classList.add('open'); document.getElementById('bClose').style.display=''; },
+  closeSide(){ document.getElementById('side').classList.remove('open'); },
+  invite(){ const url=location.origin+'/?c='+me.code; (navigator.clipboard?.writeText(url)||Promise.reject()).then(()=>toast('Invite link copied! Send it to your players.'),()=>prompt('Copy this invite link:',url)); },
+  leave(){ if(!confirm('Leave this campaign? (You can rejoin with the code '+me.code+'.)')) return; try{ localStorage.removeItem('pl:last'); }catch(e){} location.href='/'; },
+  prof(d){ const v=+(getP(d.p)||0); set(d.p, v===0?1:v===1?2:0); render(); },
+  pip(d){ const cur=+(getP(d.p)||0), i=+d.i; set(d.p, i<cur ? i : i+1); render(); },
+  setv(d){ set(d.p, d.b!=null ? d.b==='1' : d.v); render(); },
+  inc(d){ let v=(+getP(d.p)||0)+(+d.v); if(d.max!=null&&d.max!=='') v=Math.min(v,+d.max); set(d.p, Math.max(0,v)); render(); },
+  add(d){
+    const t = {attack:{name:'',hit:'',dmg:'',notes:''},res:{name:'',cur:1,max:1,reset:'long'},spell:{name:'',lvl:0,prep:false,conc:false,notes:''},item:{name:'',qty:1,wt:0,eq:false,att:false,notes:''}}[d.t];
+    set(d.c+'.'+uid(), {...t, o:Date.now()}); render();
+  },
+  delItem(d){ const x=getP(d.p); const n=x?.name||x?.title||'this'; if(confirm('Remove '+n+'?')){ del(d.p); render(); } },
+  hp(d){
+    const amt = Math.abs(parseInt(view.amt[d.id],10)||0); if(!amt){ toast('Type an amount first'); return; }
+    const hp = getP(d.base)||{}; let cur=+hp.cur||0, max=+hp.max||0, tmp=+hp.temp||0;
+    if(d.k==='dmg'){
+      let left = amt; const fromTmp=Math.min(tmp,left); tmp-=fromTmp; left-=fromTmp; cur=Math.max(0,cur-left);
+      set(d.base+'.temp',tmp); set(d.base+'.cur',cur);
+      const ch = d.base.startsWith('characters.') ? S.characters[d.base.split('.')[1]] : null;
+      if(ch?.conc && cur>0) toast('🔮 '+esc(ch.name)+' is concentrating: make a CON save, DC <b>'+Math.max(10,Math.floor(amt/2))+'</b>',5000);
+      if(ch && cur===0) toast('💀 '+esc(ch.name)+' is down! Start rolling death saves.',5000);
+    } else if(d.k==='heal'){ if(cur<=0 && d.base.startsWith('characters.')) set(d.base.replace(/\.hp$/,'.death'),{s:0,f:0}); set(d.base+'.cur', max?Math.min(max,cur+amt):cur+amt); }
+    else set(d.base+'.temp', Math.max(tmp,amt));
+    view.amt[d.id]=''; render();
+  },
+  atk(d){
+    const c=S.characters[d.id], a=c.attacks[d.a];
+    if(d.k==='hit'){ let h=String(a.hit||'0').replace(/\s/g,''); if(!/^[+-]/.test(h)) h='+'+h; doRoll('1d20'+h, (a.name||'Attack')+' to hit', c.name); }
+    else { let e=String(a.dmg||'').replace(/\s/g,''); if(!e){ toast('Add a damage roll like 1d8+3'); return; }
+      if(d.k==='crit') e=e.replace(/(\d*)d(\d+)/g,(m,n,s)=>(2*(+n||1))+'d'+s);
+      doRoll(e, (a.name||'Attack')+(d.k==='crit'?' CRIT damage':' damage'), c.name); }
+  },
+  cast(d){
+    const c=S.characters[d.id], s=c.spells[d.s], L=+s.lvl||0, b='characters.'+d.id;
+    if(L>0){
+      const sl=c.spell?.slots?.[L]; const pact=c.spell?.pact;
+      if(sl && (+sl.used||0)<(+sl.max||0)) set(b+'.spell.slots.'+L+'.used',(+sl.used||0)+1);
+      else if(pact && (+pact.max||0)>(+pact.used||0) && (+pact.lvl||1)>=L) set(b+'.spell.pact.used',(+pact.used||0)+1);
+      else { toast('No '+ORD[L]+'-level slots left! (Upcast by marking a higher slot yourself.)'); return; }
+    }
+    if(s.conc){ if(c.conc && c.conc!==s.name) toast('Dropped concentration on '+esc(c.conc)); set(b+'.conc', s.name||'a spell'); }
+    socket.emit('chat',{text:'✨ '+c.name+' casts '+(s.name||'a spell')+(L?' ('+ORD[L]+' level)':''),toDm:view.hidden&&!me.dm});
+    render();
+  },
+  rest(d){
+    const c=S.characters[d.id], b='characters.'+d.id;
+    if(!confirm((d.k==='long'?'Long':'Short')+' rest for '+c.name+'?')) return;
+    for(const [rid,r] of Object.entries(c.res||{})) if(r.reset==='short' || (d.k==='long' && r.reset==='long')) set(b+'.res.'+rid+'.cur', +r.max||0);
+    set(b+'.spell.pact.used',0);
+    if(d.k==='long'){
+      set(b+'.hp.cur', +c.hp.max||0); set(b+'.hp.temp',0);
+      const tot=+c.hd?.total||0; set(b+'.hd.used', Math.max(0,(+c.hd?.used||0)-Math.max(1,Math.floor(tot/2))));
+      for(const l of Object.keys(c.spell?.slots||{})) set(b+'.spell.slots.'+l+'.used',0);
+      set(b+'.death',{s:0,f:0}); if(+c.exh>0) set(b+'.exh', +c.exh-1);
+      toast('🌙 '+esc(c.name)+' finished a long rest. HP, spell slots and resources restored.');
+    } else toast('☕ Short rest done. Short-rest resources and Pact slots restored. Spend hit dice to heal.');
+    socket.emit('chat',{text:(d.k==='long'?'🌙 ':'☕ ')+c.name+' takes a '+d.k+' rest.'});
+    render();
+  },
+  spendHD(d){
+    const c=S.characters[d.id], b='characters.'+d.id, used=+c.hd?.used||0, tot=+c.hd?.total||0;
+    if(used>=tot){ toast('No hit dice left. They come back on a long rest.'); return; }
+    doRoll('1'+(c.hd?.die||'d8')+fmt(mod(c.ab?.con)), 'Hit die', c.name, res=>{
+      const cc=S.characters[d.id]; set(b+'.hd.used',(+cc.hd.used||0)+1);
+      set(b+'.hp.cur', Math.min(+cc.hp.max||0,(+cc.hp.cur||0)+Math.max(0,res.total))); render();
+    });
+  },
+  deathSave(d){
+    const b='characters.'+d.id;
+    doRoll('1d20','Death save',S.characters[d.id].name,res=>{
+      const c=S.characters[d.id], s=+c.death?.s||0, f=+c.death?.f||0;
+      if(res.crit==='nat20'){ set(b+'.hp.cur',1); set(b+'.death',{s:0,f:0}); toast('🎉 Natural 20! Back up with 1 HP!'); }
+      else if(res.crit==='nat1') set(b+'.death.f',Math.min(3,f+2));
+      else if(res.total>=10){ set(b+'.death.s',Math.min(3,s+1)); if(s+1>=3) toast('Stable! 3 successes.'); }
+      else { set(b+'.death.f',Math.min(3,f+1)); }
+      if(getP(b+'.death.f')>=3) toast('💀 3 failures…',5000);
+      render();
+    });
+  },
+  exportChar(d){ download(S.characters[d.id].name+'.character.json',{type:'party-ledger-character',data:S.characters[d.id]}); },
+  importChar(){ pickFile(j=>{ const c=j.type==='party-ledger-character'?j.data:j; if(!c||!c.ab){ toast('That isn\'t a character file.'); return; } const id=uid(); c.owner=me.name; c.o=Date.now(); set('characters.'+id,c); view.charId=id; render(); toast('Imported '+esc(c.name)); }); },
+  exportAll(){ download((S.meta.name||'campaign')+' backup '+new Date().toISOString().slice(0,10)+'.json',{type:'party-ledger-campaign',code:me.code,state:S}); if(!me.dm) toast('Backup saved (DM-only secrets are not included in your copy)'); },
+  importAll(){ pickFile(j=>{ const st=j.type==='party-ledger-campaign'?j.state:j; if(!st||!st.characters){ toast('That isn\'t a campaign backup.'); return; }
+    if(!confirm('Replace EVERYTHING in this campaign with the backup "'+(st.meta?.name||'?')+'"?')) return;
+    socket.emit('replaceState',{state:st},res=>toast(res.ok?'Backup restored for everyone':res.err)); }); },
+  // story
+  addStory(d){ const id=uid(); set('story.'+d.k+'.'+id, stamp(STORY[d.k].tpl())); view.q=''; view.filt=''; render();
+    setTimeout(()=>{ const el=document.querySelector('[data-p="story.'+d.k+'.'+id+'.title"]'); if(el){ el.focus(); el.select(); el.scrollIntoView({block:'center'}); } },50); },
+  secret(d){ const x=getP(d.p); set(d.p+'.secret', !x.secret); render(); toast(x.secret?'Revealed to players':'Hidden from players'); },
+  // combat
+  startCombat(){ set('combat.active',true); set('combat.round',1); const o=combatOrder(); set('combat.turn', o[0]?.[0]||null); socket.emit('chat',{text:'⚔️ Roll for initiative! Combat begins.'}); render(); },
+  endCombat(){ if(!confirm('End combat?')) return; set('combat.active',false); set('combat.turn',null); socket.emit('chat',{text:'🕊 Combat is over after '+(S.combat.round||1)+' round(s).'}); render(); },
+  clearCombat(){ if(!confirm('Remove everyone from the initiative list?')) return; set('combat.list',{}); set('combat.active',false); set('combat.turn',null); render(); },
+  turn(d){
+    const o = combatOrder().filter(([,x])=>!x.char||S.characters[x.char]); if(!o.length) return;
+    let i = o.findIndex(([id])=>id===S.combat.turn); let r = +S.combat.round||1;
+    i += +d.v;
+    if(i>=o.length){ i=0; r++; } if(i<0){ i=o.length-1; r=Math.max(1,r-1); }
+    if(r!==(+S.combat.round||1)) set('combat.round', r);
+    set('combat.turn', o[i][0]);
+    const x=o[i][1]; const nm = x.char?S.characters[x.char].name:x.name;
+    toast('▶ '+esc(nm)+'\'s turn');
+    render();
+  },
+  addParty(){
+    const have = new Set(Object.values(S.combat.list).map(x=>x.char).filter(Boolean));
+    const chars = sorted(S.characters).filter(([id])=>!have.has(id));
+    if(!chars.length){ toast('The whole party is already in.'); return; }
+    for(const [id,c] of chars){
+      doRoll('1d20'+fmt(initB(c)),'Initiative',c.name,res=>{ set('combat.list.'+uid(), {o:Date.now(),char:id,init:res.total,dex:mod(c.ab?.dex)}); render(); });
+    }
+  },
+  addMon(){
+    const nc = view.nc; const name=(nc.name||'').trim(); if(!name){ toast('Give the monster a name'); return; }
+    const n = clamp(parseInt(nc.n,10)||1,1,20), hp=parseInt(nc.hp,10)||0, dex=parseInt(nc.dex,10)||0;
+    for(let i=1;i<=n;i++){
+      const nm = n>1 ? name+' '+i : name;
+      const base = {o:Date.now()+i,name:nm,hp:{cur:hp,max:hp,temp:0},ac:parseInt(nc.ac,10)||10,dex,notes:'',hideHp:true};
+      if(nc.secret && me.dm) base.secret = true;
+      if(nc.init!=='' && nc.init!=null){ base.init=parseInt(nc.init,10)||0; set('combat.list.'+uid(), base); }
+      else { const prevHidden=view.hidden; if(me.dm) view.hidden=true; doRoll('1d20'+fmt(dex),'Initiative',nm,res=>{ base.init=res.total; set('combat.list.'+uid(), base); render(); }); view.hidden=prevHidden; }
+    }
+    view.nc = {name:'',init:'',hp:'',ac:'',dex:'',n:1,secret:nc.secret}; render();
+  },
+  rollMon(){
+    const prev=view.hidden; view.hidden=true;
+    for(const [id,x] of Object.entries(S.combat.list)) if(!x.char) doRoll('1d20'+fmt(+x.dex||0),'Initiative',x.name,res=>{ set('combat.list.'+id+'.init',res.total); render(); });
+    view.hidden=prev;
+  },
+};
+function download(name, obj){
+  const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([JSON.stringify(obj,null,1)],{type:'application/json'}));
+  a.download=name.replace(/[^\w .-]/g,'').trim()||'export.json'; document.body.appendChild(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500);
+}
+</script>
+</body>
+</html>
